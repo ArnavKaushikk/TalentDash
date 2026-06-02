@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Level {
+  L3
+  L4
+  L5
+  L6
+  SDE_I
+  SDE_II
+  SDE_III
+  STAFF
+  PRINCIPAL
+  IC4
+  IC5
+}
+
+enum Currency {
+  INR
+  USD
+  GBP
+  EUR
+}
+
+enum Source {
+  CONTRIBUTOR
+  SCRAPED
+  AI_INFERRED
+}
+
+model Company {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String
+  slug           String   @unique
+  normalizedName String   @unique @map("normalized_name")
+  industry       String   @default("unknown")
+  headquarters   String   @default("unknown")
+  foundedYear    Int?     @map("founded_year")
+  headcountRange String?  @map("headcount_range")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  salaries       Salary[]
+
+  @@index([normalizedName], map: "idx_company_normalized_name")
+  @@map("companies")
+}
+
+model Salary {
+  id                String   @id @default(uuid()) @db.Uuid
+  companyId         String   @map("company_id") @db.Uuid
+  role              String
+  level             Level
+  location          String
+  currency          Currency
+  experienceYears   Int      @map("experience_years")
+  baseSalary        BigInt   @map("base_salary")
+  bonus             BigInt   @default(0)
+  stock             BigInt   @default(0)
+  totalCompensation BigInt   @map("total_compensation")
+  source            Source
+  confidenceScore   Decimal  @map("confidence_score") @db.Decimal(4, 3)
+  isVerified        Boolean  @default(false) @map("is_verified")
+  submittedAt       DateTime @default(now()) @map("submitted_at")
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([companyId, level, location], map: "idx_salary_company_level_location")
+  @@index([totalCompensation], map: "idx_salary_total_compensation")
+  @@index([submittedAt], map: "idx_salary_submitted_at")
+  @@index([location, level], map: "idx_salary_location_level")
+  @@map("salaries")
+}
+
+
